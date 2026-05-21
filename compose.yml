@@ -1,0 +1,42 @@
+services:
+  # Сервіс бази даних
+  db:
+    image: postgres:16-alpine
+    container_name: express_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  # Сервіс твого Express.js сервера
+  web:
+    build: .
+    container_name: express_server
+    restart: always
+    command: npm run debug
+    ports:
+      - "${PORT}:${PORT}"
+      - "9229:9229"
+    environment:
+      PORT: ${PORT}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      CHOKIDAR_USEPOLLING: "true" # Змушує Docker бачити зміни на Windows
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - db
+
+# Оце той блок, який я пропустив в минулому повідомленні:
+volumes:
+  pgdata:
